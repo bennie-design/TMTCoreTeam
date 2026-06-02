@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Meeting Facilitator Poll</title>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&family=IBM+Plex+Sans+Thai:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#1C2B3A;--navy-m:#2E4257;--navy-l:#E8EDF2;--navy-xl:#F4F6F8;
+  --gold:#E8A820;--gold-l:#FDF3D9;--gold-d:#7A5510;
+  --orange:#E8621A;--orange-l:#FCEADE;--orange-d:#7A2F06;
+  --sky:#A8C8E8;--sky-l:#EAF3FB;--sky-d:#2A5C84;
+  --white:#FFFFFF;--surface:#F7F8FA;
+  --txt:#1C2B3A;--txt2:#4A6070;--txt3:#8A9EAC;
+  --border:rgba(28,43,58,.1);
+  --r:12px;--r-sm:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--surface);font-family:'Prompt',sans-serif;color:var(--txt)}
+
+/* ─── layout ─── */
+.app{min-height:100vh;display:flex;flex-direction:column;max-width:420px;margin:0 auto;background:var(--white)}
+
+/* ─── header ─── */
+.hdr{background:var(--navy);padding:16px 20px 14px;position:sticky;top:0;z-index:10}
+.hdr-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.hdr-logo{display:flex;align-items:center;gap:8px}
+.hdr-dot{width:8px;height:8px;border-radius:50%;background:var(--gold);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(.85)}}
+.hdr-brand{font-size:13px;font-weight:500;color:rgba(255,255,255,.8);letter-spacing:.02em}
+.hdr-session{font-size:11px;background:rgba(255,255,255,.12);color:rgba(255,255,255,.7);padding:3px 9px;border-radius:20px}
+.progress-bar{height:3px;background:rgba(255,255,255,.15);border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;background:var(--gold);border-radius:2px;transition:width .5s ease}
+
+/* ─── screens ─── */
+.screen{display:none;flex:1;flex-direction:column}
+.screen.active{display:flex}
+
+/* JOIN */
+.join-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px;gap:24px}
+.join-icon{width:72px;height:72px;border-radius:20px;background:var(--navy);display:flex;align-items:center;justify-content:center}
+.join-icon svg{width:36px;height:36px;fill:none;stroke:var(--gold);stroke-width:1.8}
+.join-title{font-size:22px;font-weight:600;color:var(--navy);text-align:center;line-height:1.3}
+.join-sub{font-size:14px;color:var(--txt2);text-align:center;line-height:1.6}
+.join-form{width:100%;display:flex;flex-direction:column;gap:12px}
+.inp-wrap{display:flex;flex-direction:column;gap:6px}
+.inp-label{font-size:12px;font-weight:500;color:var(--txt2);letter-spacing:.04em}
+.inp{width:100%;padding:13px 16px;border:1.5px solid var(--border);border-radius:var(--r-sm);font-size:15px;font-family:'Prompt',sans-serif;color:var(--navy);background:var(--surface);outline:none;transition:border-color .2s}
+.inp:focus{border-color:var(--navy)}
+.code-row{display:flex;gap:6px;justify-content:center}
+.code-box{width:40px;height:48px;border:1.5px solid var(--border);border-radius:var(--r-sm);background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:500;color:var(--navy);transition:all .2s}
+.code-box.filled{border-color:var(--navy);background:var(--navy-l);color:var(--navy)}
+.code-input-hidden{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
+.join-btn{width:100%;padding:15px;background:var(--orange);color:var(--white);border:none;border-radius:var(--r-sm);font-size:15px;font-weight:500;font-family:'Prompt',sans-serif;cursor:pointer;transition:opacity .2s,transform .1s;letter-spacing:.02em}
+.join-btn:active{transform:scale(.98);opacity:.9}
+.join-btn:disabled{background:var(--txt3);cursor:not-allowed}
+.join-err{font-size:13px;color:var(--orange-d);text-align:center;display:none}
+
+/* WAITING */
+.wait-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px;gap:16px}
+.wait-spinner{width:48px;height:48px;border:3px solid var(--navy-l);border-top-color:var(--navy);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.wait-title{font-size:17px;font-weight:500;color:var(--navy);text-align:center}
+.wait-sub{font-size:13px;color:var(--txt2);text-align:center;line-height:1.6}
+.wait-session{font-size:13px;font-weight:500;color:var(--navy);background:var(--navy-l);padding:8px 16px;border-radius:20px}
+
+/* POLL */
+.poll-wrap{flex:1;display:flex;flex-direction:column}
+.poll-head{padding:20px 20px 0}
+.poll-module{font-size:11px;font-weight:500;color:var(--gold-d);letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px;display:flex;align-items:center;gap:5px}
+.poll-module::before{content:'';width:4px;height:4px;border-radius:50%;background:var(--gold);display:inline-block}
+.poll-question{font-size:16px;font-weight:500;color:var(--navy);line-height:1.5;margin-bottom:6px}
+.poll-note{font-size:12px;color:var(--txt2);margin-bottom:16px;display:flex;align-items:center;gap:4px}
+.poll-note svg{width:14px;height:14px;stroke:var(--txt3);fill:none;flex-shrink:0}
+.poll-options{padding:0 20px;display:flex;flex-direction:column;gap:8px;flex:1;overflow-y:auto}
+.opt{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border:1.5px solid var(--border);border-radius:var(--r);background:var(--surface);cursor:pointer;transition:all .18s;-webkit-user-select:none;user-select:none}
+.opt.sel{border-color:var(--navy);background:var(--navy-l)}
+.opt-check{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--txt3);flex-shrink:0;margin-top:2px;transition:all .18s;display:flex;align-items:center;justify-content:center}
+.opt.sel .opt-check{background:var(--navy);border-color:var(--navy)}
+.opt-check svg{width:10px;height:10px;stroke:white;fill:none;stroke-width:2.5;opacity:0;transition:opacity .15s}
+.opt.sel .opt-check svg{opacity:1}
+.opt-key{font-size:11px;font-weight:500;color:var(--txt3);flex-shrink:0;margin-top:3px;width:16px}
+.opt.sel .opt-key{color:var(--navy)}
+.opt-text{flex:1}
+.opt-main{font-size:13px;font-weight:500;color:var(--txt);line-height:1.4;display:block}
+.opt-sub{font-size:11px;color:var(--txt2);line-height:1.4;display:block;margin-top:2px}
+.poll-footer{padding:16px 20px 24px}
+.submit-btn{width:100%;padding:15px;background:var(--orange);color:var(--white);border:none;border-radius:var(--r-sm);font-size:15px;font-weight:500;font-family:'Prompt',sans-serif;cursor:pointer;transition:all .2s}
+.submit-btn:disabled{background:var(--txt3);cursor:not-allowed}
+.submit-btn:not(:disabled):active{transform:scale(.98)}
+.submit-hint{text-align:center;font-size:12px;color:var(--txt3);margin-top:8px}
+
+/* RESULT */
+.result-wrap{flex:1;display:flex;flex-direction:column;padding:20px}
+.result-head{margin-bottom:16px}
+.result-module{font-size:11px;font-weight:500;color:var(--gold-d);letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+.result-q{font-size:14px;font-weight:500;color:var(--navy);line-height:1.4;margin-bottom:4px}
+.result-count{font-size:12px;color:var(--txt2)}
+.result-bars{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.res-item{display:flex;flex-direction:column;gap:4px}
+.res-top{display:flex;justify-content:space-between;align-items:baseline}
+.res-label{font-size:12px;color:var(--txt);line-height:1.4}
+.res-pct{font-size:12px;font-weight:500;color:var(--navy)}
+.res-track{height:10px;background:var(--navy-l);border-radius:5px;overflow:hidden}
+.res-fill{height:100%;border-radius:5px;transition:width 1s cubic-bezier(.4,0,.2,1)}
+.insight-box{background:var(--gold-l);border-radius:var(--r);padding:14px 16px;border:.5px solid rgba(232,168,32,.3)}
+.insight-label{font-size:10px;font-weight:500;color:var(--gold-d);text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px;display:flex;align-items:center;gap:5px}
+.insight-label svg{width:13px;height:13px;stroke:var(--gold-d);fill:none}
+.insight-txt{font-size:13px;color:var(--navy-m);line-height:1.6}
+.waiting-next{background:var(--navy-l);border-radius:var(--r);padding:12px 16px;text-align:center;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--navy-m);font-size:13px}
+.waiting-next svg{width:16px;height:16px;stroke:var(--navy-m);fill:none;animation:spin 2s linear infinite}
+
+/* DONE */
+.done-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px;gap:16px;text-align:center}
+.done-check{width:64px;height:64px;border-radius:50%;background:var(--navy);display:flex;align-items:center;justify-content:center}
+.done-check svg{width:30px;height:30px;stroke:var(--gold);fill:none;stroke-width:2}
+.done-title{font-size:20px;font-weight:600;color:var(--navy)}
+.done-sub{font-size:14px;color:var(--txt2);line-height:1.6}
+.done-progress{width:100%;background:var(--navy-l);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:8px}
+.dp-title{font-size:12px;font-weight:500;color:var(--txt2)}
+.dp-row{display:flex;align-items:center;justify-content:space-between;font-size:12px}
+.dp-name{color:var(--txt2)}
+.dp-status{font-weight:500}
+.dp-done{color:#27A051}
+.dp-live{color:var(--orange)}
+.dp-wait{color:var(--txt3)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hdr">
+    <div class="hdr-top">
+      <div class="hdr-logo">
+        <div class="hdr-dot"></div>
+        <div class="hdr-brand">Meeting Facilitator Poll</div>
+      </div>
+      <div class="hdr-session" id="hdr-session">ยังไม่ได้เชื่อมต่อ</div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress" style="width:0%"></div></div>
+  </div>
+
+  <!-- JOIN -->
+  <div class="screen active" id="screen-join">
+    <div class="join-wrap">
+      <div class="join-icon">
+        <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      </div>
+      <div>
+        <div class="join-title">เข้าร่วม<br>Interactive Poll</div>
+        <div class="join-sub" style="margin-top:6px">กรอกชื่อและ Session Code<br>จากวิทยากร</div>
+      </div>
+      <div class="join-form">
+        <div class="inp-wrap">
+          <div class="inp-label">ชื่อของคุณ (ไม่บังคับ)</div>
+          <input class="inp" type="text" id="name-input" placeholder="เช่น สมชาย" maxlength="30">
+        </div>
+        <div class="inp-wrap">
+          <div class="inp-label">Session Code (8 หลัก)</div>
+          <input class="inp" type="text" id="code-input" placeholder="เช่น AB3X9K2M" maxlength="8" style="text-transform:uppercase;letter-spacing:.15em;font-size:18px;text-align:center">
+        </div>
+        <div class="join-err" id="join-err">ไม่พบ Session นี้ กรุณาตรวจสอบ Code อีกครั้ง</div>
+        <button class="join-btn" id="join-btn" onclick="joinSession()">เข้าร่วม</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WAITING -->
+  <div class="screen" id="screen-wait">
+    <div class="wait-wrap">
+      <div class="wait-spinner"></div>
+      <div class="wait-title">รอ Poll เริ่มต้น...</div>
+      <div class="wait-sub">วิทยากรจะเปิด Poll ให้ทราบ<br>หน้าจอจะเปลี่ยนอัตโนมัติ</div>
+      <div class="wait-session" id="wait-session-code"></div>
+      <div id="wait-done-progress" style="width:100%;display:none">
+        <div class="done-progress">
+          <div class="dp-title">สถานะ Poll</div>
+          <div id="dp-rows"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- POLL -->
+  <div class="screen" id="screen-poll">
+    <div class="poll-wrap">
+      <div class="poll-head">
+        <div class="poll-module" id="poll-module-tag">Opening Poll</div>
+        <div class="poll-question" id="poll-question">กำลังโหลด...</div>
+        <div class="poll-note">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          ไม่มีถูกผิด — เลือกตามความรู้สึกของคุณ
+        </div>
+      </div>
+      <div class="poll-options" id="poll-options"></div>
+      <div class="poll-footer">
+        <button class="submit-btn" id="submit-btn" onclick="submitAnswer()" disabled>เลือกก่อนส่ง</button>
+        <div class="submit-hint" id="submit-hint"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div class="screen" id="screen-result">
+    <div class="result-wrap">
+      <div class="result-head">
+        <div class="result-module" id="result-module-tag"></div>
+        <div class="result-q" id="result-q"></div>
+        <div class="result-count" id="result-count"></div>
+      </div>
+      <div class="result-bars" id="result-bars"></div>
+      <div class="insight-box" id="insight-box" style="display:none">
+        <div class="insight-label">
+          <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          Insight
+        </div>
+        <div class="insight-txt" id="insight-txt"></div>
+      </div>
+      <div class="waiting-next" id="waiting-next" style="margin-top:12px">
+        <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+        รอ Poll ถัดไป...
+      </div>
+    </div>
+  </div>
+
+  <!-- DONE -->
+  <div class="screen" id="screen-done">
+    <div class="done-wrap">
+      <div class="done-check">
+        <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <div class="done-title">จบแล้ว! ขอบคุณค่ะ</div>
+      <div class="done-sub">คุณตอบครบทุก Poll แล้ว<br>ขอให้การเรียนรู้วันนี้เป็นประโยชน์นะคะ</div>
+      <div class="done-progress">
+        <div class="dp-title">สรุป Poll ของคุณ</div>
+        <div id="done-rows"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, onValue, set, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCAyu5FBol5a2AnRuxBwtTGvnol2BBI8nE",
+  authDomain: "facilitation-poll.firebaseapp.com",
+  databaseURL: "https://facilitation-poll-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "facilitation-poll",
+  storageBucket: "facilitation-poll.firebasestorage.app",
+  messagingSenderId: "222657979177",
+  appId: "1:222657979177:web:60d38f98b338618c73cd38"
+};
+
+const POLLS = [
+  {
+    id:"opening",
+    module:"Opening Poll · ก่อนเริ่มเรียน",
+    question:"การประชุมที่คุณเคยเจอ มักมีอุปสรรคอะไรเกิดขึ้นบ้าง?",
+    type:"multiple",
+    options:[
+      {key:"A",main:"ประชุมนานแต่ยังหาข้อสรุปไม่ได้",sub:"ยังคุยวนอยู่กับหัวข้อเดิม"},
+      {key:"B",main:"ไม่มี Agenda ที่ชัดเจนล่วงหน้า",sub:"ทราบหัวข้อหลังเข้าห้องประชุมแล้ว"},
+      {key:"C",main:"บางคนพูดมาก บางคนยังไม่ได้แสดงความเห็น",sub:"การมีส่วนร่วมยังไม่สมดุล"},
+      {key:"D",main:"ผู้เข้าร่วมมีส่วนร่วมน้อยกว่าที่ควร",sub:"บรรยากาศในห้องยังไม่เปิด"},
+      {key:"E",main:"การสนทนาออกนอกหัวข้อที่ตั้งใจไว้",sub:"หัวข้อใหม่เพิ่มขึ้นระหว่างประชุม"},
+      {key:"F",main:"ไม่ชัดเจนว่าจะ Follow-up อย่างไร",sub:"ยังไม่มี Action Items หรือเจ้าของงานที่ชัดเจน"}
+    ],
+    insight:"ทุกข้อที่เลือกกัน คือสิ่งที่เราจะเรียนรู้วิธีรับมือด้วยกันวันนี้",
+    debriefQuestion:"ดูเหมือนเราทุกคนเจอปัญหาคล้ายกัน — วันนี้เราจะมาหาคำตอบด้วยกัน"
+  },
+  {
+    id:"m1",
+    module:"Module 1 · ปรับ Mindset",
+    question:"ถ้าต้องอธิบายให้เพื่อนฟัง 1 ประโยค ว่า Facilitator คืออะไร คุณจะบอกว่า?",
+    type:"single",
+    options:[
+      {key:"A",main:"คนที่ดูแลให้การประชุมดำเนินไปตามเวลา",sub:"และช่วยให้ทุกคนอยู่ในหัวข้อที่กำหนด"},
+      {key:"B",main:"คนที่ดูแลกระบวนการให้กลุ่มทำงานได้ดีที่สุด",sub:"โดยไม่ชี้นำหรือเข้าข้างฝ่ายใด"},
+      {key:"C",main:"วิทยากรที่นำเสนอข้อมูลและความรู้ให้กลุ่ม",sub:"เพื่อให้ผู้เข้าร่วมได้เรียนรู้จากผู้เชี่ยวชาญ"},
+      {key:"D",main:"ผู้นำที่มีวิสัยทัศน์และชี้นำทิศทางให้ทีม",sub:"บนพื้นฐานของประสบการณ์และความเชี่ยวชาญ"}
+    ],
+    insight:"ทุกนิยามที่เลือกมีส่วนถูก แต่ Facilitator ที่แท้จริงคือคนที่ดูแล Process ไม่ใช่ Content — ความแตกต่างสำคัญคือ ฟังมากกว่าพูด และไม่ชี้นำ",
+    debriefQuestion:"จากที่เลือกกัน — ในการประชุมจริงของคุณ คุณมักอยู่บทบาทไหนมากที่สุด?"
+  },
+  {
+    id:"m2",
+    module:"Module 2 · วางโครงสร้าง",
+    question:"การประชุมที่คุณเข้าร่วมครั้งล่าสุด ขาดองค์ประกอบอะไรบ้าง?",
+    type:"multiple",
+    options:[
+      {key:"A",main:"วัตถุประสงค์ของการประชุมยังไม่ชัดเจน",sub:"ยังไม่แน่ใจว่าการประชุมนี้ต้องการผลลัพธ์อะไร"},
+      {key:"B",main:"ไม่ได้รับ Agenda ล่วงหน้า",sub:"ทำให้เตรียมตัวก่อนเข้าประชุมได้ยาก"},
+      {key:"C",main:"แต่ละหัวข้อยังไม่มีกรอบเวลาที่ชัดเจน",sub:"ยากที่จะบริหารเวลาในภาพรวม"},
+      {key:"D",main:"ยังไม่ชัดเจนว่าใครเป็นผู้ตัดสินใจ",sub:"ไม่แน่ใจว่าใครควรมีบทบาทอะไรในที่ประชุม"},
+      {key:"E",main:"ผู้เข้าร่วมบางส่วนไม่ตรงกับหัวข้อที่คุย",sub:"อาจมีบางคนที่ควรอยู่แต่ไม่ได้เข้าร่วม"},
+      {key:"F",main:"ไม่ได้เผื่อเวลาสำหรับสิ่งที่อาจเกิดขึ้นนอก Agenda",sub:"ทำให้บางครั้งประชุมเกินเวลาที่กำหนด"}
+    ],
+    insight:"สิ่งที่ขาดส่วนใหญ่แก้ได้ก่อนการประชุมทั้งนั้น — ด้วย Agenda Planner ใบเดียว การเตรียมตัว 15 นาที ช่วยให้ประชุมได้ผลดีกว่าอย่างชัดเจน",
+    debriefQuestion:"ถ้าแก้ได้แค่ข้อเดียวในครั้งหน้า คุณจะเริ่มจากข้อไหนก่อน?"
+  },
+  {
+    id:"m3",
+    module:"Module 3 · ทักษะการสื่อสาร",
+    question:"ถ้ามีเพื่อนเล่าว่าทีมไม่ยอมแชร์ไอเดียในการประชุมเลย คุณจะถามว่าอะไรต่อ?",
+    type:"single",
+    options:[
+      {key:"A",main:'"ลองจัด Team Building ดูไหม น่าจะช่วยได้"',sub:"ให้คำแนะนำแก้ปัญหาทันที"},
+      {key:"B",main:'"คุณรู้สึกอย่างไรกับสิ่งที่เกิดขึ้นในทีมตอนนี้?"',sub:"Open Question · เปิดพื้นที่ให้คิดและสะท้อน"},
+      {key:"C",main:'"ทีมไม่แชร์เพราะยังไม่ไว้ใจกันใช่ไหม?"',sub:"Leading Question · ชี้นำไปสู่คำตอบที่ตั้งใจไว้"},
+      {key:"D",main:'"ฉันก็เคยเจอแบบนี้ ตอนนั้นฉันทำแบบนี้..."',sub:"แชร์ประสบการณ์ตัวเองแทนการฟัง"},
+      {key:"E",main:'"อะไรทำให้บรรยากาศการแชร์ไอเดียยังติดขัดอยู่?"',sub:"Probing Question · ขุดลึกถามหาสาเหตุ"},
+      {key:"F",main:'"เรื่องนี้คงต้องให้หัวหน้าทีมจัดการเองนะ"',sub:"ส่งต่อความรับผิดชอบออกไป"}
+    ],
+    insight:"คำถามที่ดีที่สุดคือคำถามที่ 'เปิดพื้นที่' ให้อีกคนคิดเอง — การให้คำแนะนำทันทีบางครั้งปิดการสนทนาก่อนที่จะเริ่มต้น",
+    debriefQuestion:"ลองเปรียบเทียบ A กับ B — คุณรู้สึกต่างกันอย่างไรถ้าเป็นคนที่ถูกถาม?"
+  },
+  {
+    id:"m4",
+    module:"Module 4 · จัดการสถานการณ์",
+    question:"เมื่อเกิดสถานการณ์ความเห็นของผู้เข้าประชุมไม่ตรงกัน สิ่งแรกที่คุณจะทำคืออะไร?",
+    type:"single",
+    options:[
+      {key:"A",main:"รอให้ทุกฝ่ายพูดจบก่อน แล้วค่อยเข้าไปดำเนินการ",sub:"รับฟังข้อมูลให้ครบก่อนตัดสินใจ"},
+      {key:"B",main:"ขอพักสักครู่ เพื่อให้ทุกคนได้ทบทวนก่อนสนทนาต่อ",sub:"เปิดพื้นที่ให้ทุกฝ่ายได้หายใจ"},
+      {key:"C",main:"รับฟังและยืนยันว่าทั้งสองมุมมองมีคุณค่า",sub:"สร้างบรรยากาศปลอดภัยก่อนหาทางออกร่วมกัน"},
+      {key:"D",main:'"เราทั้งหมดต้องการผลลัพธ์เดียวกันไหม?"',sub:"ชวนมองหา Common Goal ร่วมกัน"},
+      {key:"E",main:"พาการสนทนากลับสู่วัตถุประสงค์ของการประชุม",sub:"รักษากรอบเดิมไว้ก่อน"},
+      {key:"F",main:"ให้ที่ประชุมโหวตว่าเห็นด้วยกับมุมมองไหน",sub:"ใช้เสียงส่วนใหญ่ในการตัดสินทิศทาง"}
+    ],
+    insight:"ทุกวิธีในที่นี้มีคุณค่าและใช้ได้ต่างสถานการณ์ — สิ่งสำคัญคือการ Acknowledge ก่อนเสมอ การโหวตเลือกข้างอาจสร้างผู้แพ้ในที่ประชุม",
+    debriefQuestion:"ถ้า A รอก่อน แล้วต่อด้วย C Acknowledge — คิดว่าบรรยากาศในห้องจะเปลี่ยนไปอย่างไร?"
+  },
+  {
+    id:"m5",
+    module:"Module 5 · Good Closing",
+    question:"จากสิ่งที่เรียนรู้วันนี้ คุณจะนำอะไรไปใช้ในการประชุมครั้งถัดไปก่อนเลย?",
+    type:"multiple",
+    options:[
+      {key:"A",main:"กำหนด Outcome ที่ชัดเจนก่อนทุกการประชุม",sub:"M2 · ตั้งคำถามว่าจบแล้วต้องการผลลัพธ์อะไร"},
+      {key:"B",main:"ลองใช้ Open Question แทนการให้คำตอบทันที",sub:"M3 · เปิดพื้นที่ให้กลุ่มได้คิดร่วมกัน"},
+      {key:"C",main:"สังเกต Energy และการมีส่วนร่วมของห้อง",sub:"M4 · อ่านสัญญาณว่ากลุ่มยังอยู่กับเราไหม"},
+      {key:"D",main:"ปิดด้วย Action Items ที่ระบุ Who / What / When",sub:"M5 · ให้ทุกคนออกไปพร้อมทิศทางที่ชัดเจน"},
+      {key:"E",main:"ฝึก Paraphrase สิ่งที่ได้ยินในที่ประชุม",sub:'M3 · "ที่คุณพูดมา ฉันเข้าใจว่า...ถูกต้องไหม?"'},
+      {key:"F",main:"ส่ง Agenda และ Outcome ล่วงหน้าก่อนการประชุม",sub:"M2 · ช่วยให้ทุกคนเตรียมพร้อมได้ตรงจุด"}
+    ],
+    insight:"นี่คือ Collective Commitment ของกลุ่ม — ทุกข้อที่เลือกเริ่มทำได้ทันทีในสัปดาห์นี้ ไม่ต้องรอ",
+    debriefQuestion:"ข้อที่มีคนเลือกมากที่สุด — ใครอยากเล่าให้ฟังว่าจะเริ่มทำอย่างไรในการประชุมครั้งหน้า?"
+  }
+];
+
+const app = initializeApp(FIREBASE_CONFIG);
+const db = getDatabase(app);
+
+let sessionCode = "";
+let userName = "";
+let currentPollId = null;
+let selectedKeys = [];
+let answeredPolls = {};
+let sessionRef = null;
+
+// ─── URL param auto-fill ───
+const urlParams = new URLSearchParams(window.location.search);
+const codeParam = urlParams.get("code");
+if(codeParam){
+  document.getElementById("code-input").value = codeParam.toUpperCase();
+}
+
+function showScreen(id){
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById("screen-" + id).classList.add("active");
+}
+
+function updateProgress(){
+  const total = POLLS.length;
+  const done = Object.keys(answeredPolls).length;
+  document.getElementById("progress").style.width = (done/total*100) + "%";
+}
+
+window.joinSession = async function(){
+  const code = document.getElementById("code-input").value.trim().toUpperCase();
+  const name = document.getElementById("name-input").value.trim() || "ผู้เข้าร่วม";
+  const errEl = document.getElementById("join-err");
+  const btn = document.getElementById("join-btn");
+
+  if(code.length < 6){ errEl.style.display = "block"; errEl.textContent = "กรุณากรอก Code ให้ครบ"; return; }
+
+  btn.disabled = true;
+  btn.textContent = "กำลังเชื่อมต่อ...";
+  errEl.style.display = "none";
+
+  try {
+    const snap = await get(ref(db, "sessions/" + code));
+    if(!snap.exists()){ throw new Error("not found"); }
+
+    sessionCode = code;
+    userName = name;
+    document.getElementById("hdr-session").textContent = code;
+    document.getElementById("wait-session-code").textContent = "Session: " + code;
+
+    showScreen("wait");
+    listenSession();
+  } catch(e){
+    errEl.style.display = "block";
+    errEl.textContent = "ไม่พบ Session นี้ กรุณาตรวจสอบ Code อีกครั้ง";
+    btn.disabled = false;
+    btn.textContent = "เข้าร่วม";
+  }
+};
+
+function listenSession(){
+  sessionRef = ref(db, "sessions/" + sessionCode);
+  onValue(sessionRef, snap => {
+    if(!snap.exists()) return;
+    const data = snap.val();
+    const activePoll = data.activePoll || null;
+    const sessionStatus = data.status || "waiting";
+
+    updateProgress();
+
+    if(sessionStatus === "done"){
+      showScreen("done");
+      renderDoneRows();
+      return;
+    }
+
+    if(!activePoll){
+      showScreen("wait");
+      renderWaitProgress(data);
+      return;
+    }
+
+    const poll = POLLS.find(p => p.id === activePoll);
+    if(!poll) return;
+
+    if(data.showInsight && answeredPolls[activePoll] !== undefined){
+      showResultScreen(poll, data.results || {});
+      return;
+    }
+
+    if(answeredPolls[activePoll] !== undefined && !data.showInsight){
+      showWaitingForInsight(poll);
+      return;
+    }
+
+    if(currentPollId !== activePoll){
+      currentPollId = activePoll;
+      selectedKeys = [];
+      renderPoll(poll);
+      showScreen("poll");
+    }
+  });
+}
+
+function renderPoll(poll){
+  document.getElementById("poll-module-tag").textContent = poll.module;
+  document.getElementById("poll-question").textContent = poll.question;
+  document.getElementById("submit-btn").disabled = true;
+  document.getElementById("submit-btn").textContent = poll.type === "multiple" ? "เลือกก่อนส่ง" : "เลือกก่อนส่ง";
+  document.getElementById("submit-hint").textContent = poll.type === "multiple" ? "เลือกได้มากกว่า 1 ข้อ" : "เลือก 1 ข้อ";
+
+  const container = document.getElementById("poll-options");
+  container.innerHTML = "";
+  poll.options.forEach(opt => {
+    const el = document.createElement("div");
+    el.className = "opt";
+    el.dataset.key = opt.key;
+    el.innerHTML = `
+      <div class="opt-check"><svg viewBox="0 0 12 10"><polyline points="1 5 4.5 8.5 11 1"/></svg></div>
+      <div class="opt-key">${opt.key}</div>
+      <div class="opt-text">
+        <span class="opt-main">${opt.main}</span>
+        <span class="opt-sub">${opt.sub}</span>
+      </div>`;
+    el.onclick = () => toggleOption(poll, opt.key);
+    container.appendChild(el);
+  });
+}
+
+function toggleOption(poll, key){
+  if(poll.type === "single"){
+    selectedKeys = [key];
+    document.querySelectorAll(".opt").forEach(el => {
+      el.classList.toggle("sel", el.dataset.key === key);
+    });
+  } else {
+    if(selectedKeys.includes(key)){
+      selectedKeys = selectedKeys.filter(k => k !== key);
+    } else {
+      selectedKeys.push(key);
+    }
+    document.querySelectorAll(".opt").forEach(el => {
+      el.classList.toggle("sel", selectedKeys.includes(el.dataset.key));
+    });
+  }
+  const btn = document.getElementById("submit-btn");
+  if(selectedKeys.length > 0){
+    btn.disabled = false;
+    btn.textContent = "ส่งคำตอบ";
+  } else {
+    btn.disabled = true;
+    btn.textContent = poll.type === "multiple" ? "เลือกก่อนส่ง" : "เลือกก่อนส่ง";
+  }
+}
+
+window.submitAnswer = async function(){
+  if(!selectedKeys.length) return;
+  const btn = document.getElementById("submit-btn");
+  btn.disabled = true;
+  btn.textContent = "กำลังส่ง...";
+
+  const pollRef = ref(db, "sessions/" + sessionCode + "/results/" + currentPollId);
+  const snap = await get(pollRef);
+  const current = snap.val() || {};
+
+  selectedKeys.forEach(key => {
+    current[key] = (current[key] || 0) + 1;
+  });
+  current["_total"] = (current["_total"] || 0) + 1;
+
+  await set(pollRef, current);
+  answeredPolls[currentPollId] = selectedKeys;
+  updateProgress();
+
+  const poll = POLLS.find(p => p.id === currentPollId);
+  showWaitingForInsight(poll);
+};
+
+function showWaitingForInsight(poll){
+  showScreen("result");
+  document.getElementById("result-module-tag").textContent = poll.module;
+  document.getElementById("result-q").textContent = poll.question;
+  document.getElementById("result-count").textContent = "รอวิทยากรเปิดผล...";
+  document.getElementById("result-bars").innerHTML = "";
+  document.getElementById("insight-box").style.display = "none";
+  document.getElementById("waiting-next").style.display = "flex";
+  document.getElementById("waiting-next").innerHTML = `<svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:var(--navy-m);fill:none;animation:spin 2s linear infinite"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> รอวิทยากรเปิดผล...`;
+}
+
+function showResultScreen(poll, results){
+  showScreen("result");
+  document.getElementById("result-module-tag").textContent = poll.module;
+  document.getElementById("result-q").textContent = poll.question;
+  const total = results["_total"] || 1;
+  document.getElementById("result-count").textContent = total + " คน ตอบแล้ว";
+
+  const bars = document.getElementById("result-bars");
+  bars.innerHTML = "";
+  const colors = ["#1C2B3A","#2E4257","#A8C8E8","#6A9ECC","#4A7EA8","#8AAECC"];
+  poll.options.forEach((opt, i) => {
+    const count = results[opt.key] || 0;
+    const pct = Math.round(count / total * 100);
+    const div = document.createElement("div");
+    div.className = "res-item";
+    div.innerHTML = `
+      <div class="res-top">
+        <div class="res-label">${opt.main}</div>
+        <div class="res-pct">${pct}%</div>
+      </div>
+      <div class="res-track"><div class="res-fill" style="width:0%;background:${colors[i%colors.length]}"></div></div>`;
+    bars.appendChild(div);
+    setTimeout(() => { div.querySelector(".res-fill").style.width = pct + "%"; }, 100 + i * 80);
+  });
+
+  const insightBox = document.getElementById("insight-box");
+  insightBox.style.display = "block";
+  document.getElementById("insight-txt").textContent = poll.insight;
+  document.getElementById("waiting-next").style.display = "flex";
+  document.getElementById("waiting-next").innerHTML = `<svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:var(--navy-m);fill:none;animation:spin 2s linear infinite"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> รอ Poll ถัดไป...`;
+}
+
+function renderWaitProgress(data){
+  const results = data.results || {};
+  const el = document.getElementById("wait-done-progress");
+  const rows = document.getElementById("dp-rows");
+  el.style.display = "block";
+  rows.innerHTML = POLLS.map(p => {
+    const done = answeredPolls[p.id] !== undefined;
+    return `<div class="dp-row"><span class="dp-name">${p.module.split(" · ")[0]}</span><span class="dp-status ${done ? "dp-done" : "dp-wait"}">${done ? "✓ ตอบแล้ว" : "รอเปิด"}</span></div>`;
+  }).join("");
+}
+
+function renderDoneRows(){
+  document.getElementById("done-rows").innerHTML = POLLS.map(p => {
+    const done = answeredPolls[p.id] !== undefined;
+    return `<div class="dp-row"><span class="dp-name">${p.module.split(" · ")[0]}</span><span class="dp-status ${done ? "dp-done" : "dp-wait"}">${done ? "✓ ตอบแล้ว" : "ไม่ได้ตอบ"}</span></div>`;
+  }).join("");
+}
+</script>
+</body>
+</html>
